@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSA Visualization</title>
+<style>
+:root{
+  --bg-deep:#0a0a14;
+  --bg-deep2:#0e0e1c;
+  --glass:rgba(255,255,255,0.04);
+  --glass-border:rgba(255,255,255,0.10);
+  --neon-blue:#4d7cff;
+  --neon-purple:#a855f7;
+  --neon-pink:#f72585;
+  --neon-cyan:#22e0d6;
+  --text-hi:#f1f1fb;
+  --text-mid:#aeb0c9;
+  --text-low:#6f7290;
+  --danger:#ff5470;
+  --success:#2ee6a6;
+  --radius:18px;
+  --font-display:'Space Grotesk', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+
+html,body{
+  background:var(--bg-deep);
+  color:var(--text-hi);
+  font-family:var(--font-display);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+#particles{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+}
+
+.navbar{
+  position:sticky; top:0; z-index:50;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 32px;
+  background:rgba(10,10,20,0.55);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--glass-border);
+}
+.brand{
+  font-weight:700; font-size:20px; letter-spacing:0.5px; cursor:pointer;
+  display:flex; align-items:center; gap:8px;
+}
+.brand-icon{
+  background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  font-size:22px;
+}
+.accent{
+  background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple),var(--neon-pink));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.back-btn{
+  background:var(--glass); border:1px solid var(--glass-border); color:var(--text-hi);
+  padding:9px 18px; border-radius:999px; cursor:pointer; font-family:var(--font-display);
+  font-size:14px; transition:all .25s ease;
+}
+.back-btn:hover{ border-color:var(--neon-blue); box-shadow:0 0 16px rgba(77,124,255,0.45); transform:translateY(-1px); }
+
+main{ position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:48px 28px 100px; }
+
+.page{ display:none; animation:fadeUp .5s ease; }
+.page.active{ display:block; }
+@keyframes fadeUp{ from{opacity:0; transform:translateY(18px);} to{opacity:1; transform:translateY(0);} }
+
+.hero{ text-align:center; margin:60px 0 56px; }
+.title{
+  font-size:clamp(38px,7vw,72px); font-weight:700; letter-spacing:-1px;
+  text-shadow:0 0 40px rgba(168,85,247,0.25);
+}
+.subtitle{ color:var(--text-mid); margin-top:14px; font-size:17px; }
+
+.category-grid{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+@media(max-width:760px){ .category-grid{ grid-template-columns:1fr; } }
+
+.cat-card{
+  position:relative; overflow:hidden;
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+  padding:44px 36px; cursor:pointer; transition:all .35s cubic-bezier(.2,.8,.2,1);
+  backdrop-filter:blur(14px);
+}
+.cat-card:hover{
+  transform:translateY(-6px);
+  border-color:var(--neon-purple);
+  box-shadow:0 0 0 1px rgba(168,85,247,0.3), 0 20px 60px rgba(168,85,247,0.18), 0 0 40px rgba(77,124,255,0.12);
+}
+.cat-icon{ font-size:38px; margin-bottom:18px; }
+.cat-card h2{ font-size:24px; margin-bottom:8px; }
+.cat-card p{ color:var(--text-mid); font-size:14px; }
+.cat-arrow{ position:absolute; right:28px; bottom:28px; font-size:22px; color:var(--neon-blue); opacity:0; transition:all .3s ease; transform:translateX(-8px); }
+.cat-card:hover .cat-arrow{ opacity:1; transform:translateX(0); }
+
+.page-title{ font-size:32px; margin-bottom:34px; font-weight:600; }
+
+.ds-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:22px; }
+.ds-grid.two-col{ grid-template-columns:repeat(2,1fr); }
+@media(max-width:980px){ .ds-grid{ grid-template-columns:repeat(2,1fr); } }
+@media(max-width:560px){ .ds-grid, .ds-grid.two-col{ grid-template-columns:1fr; } }
+
+.ds-card{
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+  padding:26px 22px; cursor:pointer; transition:all .3s ease; backdrop-filter:blur(14px);
+}
+.ds-card:hover{
+  transform:translateY(-5px) scale(1.015);
+  border-color:var(--neon-blue);
+  box-shadow:0 0 0 1px rgba(77,124,255,0.35), 0 18px 44px rgba(77,124,255,0.18);
+}
+.ds-icon{ font-size:26px; color:var(--neon-cyan); margin-bottom:12px; font-family:var(--font-mono); }
+.ds-card h3{ font-size:19px; margin-bottom:6px; }
+.def{ color:var(--text-mid); font-size:13px; margin-bottom:14px; min-height:32px; }
+.complexity-row{ display:flex; justify-content:space-between; font-size:12px; color:var(--text-low); padding:4px 0; border-top:1px dashed var(--glass-border); }
+.complexity-row b{ color:var(--neon-cyan); font-family:var(--font-mono); }
+.preview{ display:flex; gap:6px; margin-top:16px; align-items:center; }
+.mini-box{
+  width:28px; height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-family:var(--font-mono); background:linear-gradient(135deg,rgba(77,124,255,0.18),rgba(168,85,247,0.18));
+  border:1px solid var(--glass-border);
+}
+.mini-arrow{ color:var(--text-low); font-size:12px; }
+
+/* ripple */
+.ripple{ position:relative; }
+.ripple::after{
+  content:''; position:absolute; inset:0; border-radius:inherit; opacity:0;
+  background:radial-gradient(circle at var(--rx,50%) var(--ry,50%), rgba(168,85,247,0.35), transparent 60%);
+  transition:opacity .4s ease;
+}
+.ripple:hover::after{ opacity:1; }
+
+/* workspace layout */
+.workspace{ display:grid; grid-template-columns:280px 1fr; gap:26px; align-items:start; }
+@media(max-width:880px){ .workspace{ grid-template-columns:1fr; } }
+
+.controls-panel{
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+  padding:22px; backdrop-filter:blur(14px); position:sticky; top:90px;
+}
+.control-group{ margin-bottom:14px; }
+.control-group label{ display:block; font-size:12px; color:var(--text-mid); margin-bottom:6px; }
+.control-group input{
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.03); color:var(--text-hi); font-family:var(--font-mono); font-size:13px;
+}
+.control-group input:focus{ outline:none; border-color:var(--neon-blue); box-shadow:0 0 0 3px rgba(77,124,255,0.18); }
+
+.btn-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.btn{
+  flex:1 1 auto; min-width:120px; padding:10px 14px; border-radius:10px; cursor:pointer;
+  font-family:var(--font-display); font-size:13px; font-weight:500; color:var(--text-hi);
+  background:linear-gradient(135deg,rgba(77,124,255,0.16),rgba(168,85,247,0.16));
+  border:1px solid var(--glass-border); transition:all .25s ease;
+}
+.btn:hover{ border-color:var(--neon-blue); box-shadow:0 0 18px rgba(77,124,255,0.35); transform:translateY(-1px); }
+.btn:active{ transform:translateY(0) scale(0.97); }
+.btn.danger{ background:linear-gradient(135deg,rgba(255,84,112,0.18),rgba(247,37,133,0.18)); }
+.btn.danger:hover{ border-color:var(--neon-pink); box-shadow:0 0 18px rgba(247,37,133,0.35); }
+
+.visual-panel{
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+  padding:26px; backdrop-filter:blur(14px); min-height:420px;
+}
+.state-label{ font-size:13px; color:var(--text-mid); margin-bottom:14px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.pointer-tag{
+  font-family:var(--font-mono); font-size:11px; padding:3px 10px; border-radius:999px;
+  background:rgba(34,224,214,0.12); color:var(--neon-cyan); border:1px solid rgba(34,224,214,0.3);
+}
+
+.row-view{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap; min-height:90px;
+  padding:18px; background:rgba(0,0,0,0.2); border-radius:14px; border:1px solid var(--glass-border);
+}
+.stack-view{
+  display:flex; flex-direction:column-reverse; gap:8px; align-items:center; min-height:340px;
+  padding:18px; background:rgba(0,0,0,0.2); border-radius:14px; border:1px solid var(--glass-border);
+  justify-content:flex-start;
+}
+
+.cell{
+  position:relative; min-width:54px; height:54px; display:flex; align-items:center; justify-content:center;
+  border-radius:12px; font-family:var(--font-mono); font-size:15px; font-weight:500;
+  background:linear-gradient(135deg,rgba(77,124,255,0.22),rgba(168,85,247,0.22));
+  border:1px solid var(--glass-border); color:var(--text-hi);
+  animation:popIn .35s cubic-bezier(.2,.9,.3,1.3);
+}
+.cell .idx{ position:absolute; top:-20px; font-size:10px; color:var(--text-low); }
+.cell.highlight{ border-color:var(--neon-cyan); box-shadow:0 0 18px rgba(34,224,214,0.5); }
+.cell.compare{ border-color:var(--neon-pink); box-shadow:0 0 18px rgba(247,37,133,0.5); }
+.cell.success{ border-color:var(--success); box-shadow:0 0 18px rgba(46,230,166,0.5); }
+.cell.deleting{ animation:explode .4s ease forwards; }
+.cell.top-marker::before{
+  content:'TOP'; position:absolute; top:-22px; font-size:9px; letter-spacing:1px; color:var(--neon-cyan);
+}
+.empty-note{ color:var(--text-low); font-size:13px; font-family:var(--font-mono); }
+.arrow-link{ color:var(--text-low); font-size:16px; }
+
+@keyframes popIn{ from{ transform:scale(0.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
+@keyframes explode{ to{ transform:scale(0.2) rotate(20deg); opacity:0; } }
+
+.info-grid{ display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:14px; margin-top:22px; }
+@media(max-width:880px){ .info-grid{ grid-template-columns:1fr; } }
+.info-card{
+  background:rgba(0,0,0,0.22); border:1px solid var(--glass-border); border-radius:12px; padding:14px 16px;
+}
+.info-card h4{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--neon-cyan); margin-bottom:8px; }
+.info-card p{ font-size:13px; color:var(--text-mid); line-height:1.6; }
+.info-card.mono pre{ font-family:var(--font-mono); font-size:11.5px; color:var(--text-mid); white-space:pre-wrap; line-height:1.7; }
+
+.log-panel{ margin-top:18px; }
+.log-panel h4{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low); margin-bottom:8px; }
+.log-list{ max-height:120px; overflow-y:auto; display:flex; flex-direction:column-reverse; gap:4px; }
+.log-list div{ font-size:12px; font-family:var(--font-mono); color:var(--text-mid); padding:4px 0; border-bottom:1px dashed rgba(255,255,255,0.06); }
+
+.tree-view, .graph-view{
+  min-height:380px; background:rgba(0,0,0,0.2); border-radius:14px; border:1px solid var(--glass-border);
+  overflow:auto; position:relative;
+}
+.tree-view svg, .graph-view svg{ width:100%; min-height:380px; display:block; }
+
+.toast-container{ position:fixed; bottom:24px; right:24px; z-index:200; display:flex; flex-direction:column; gap:10px; }
+.toast{
+  padding:12px 18px; border-radius:12px; font-size:13px; font-family:var(--font-mono);
+  background:rgba(15,15,28,0.92); border:1px solid var(--glass-border); backdrop-filter:blur(10px);
+  animation:slideIn .35s ease, fadeOut .4s ease 2.6s forwards; box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+.toast.success{ border-color:var(--success); color:var(--success); }
+.toast.error{ border-color:var(--danger); color:var(--danger); }
+.toast.info{ border-color:var(--neon-blue); color:#cdd8ff; }
+@keyframes slideIn{ from{ transform:translateX(60px); opacity:0; } to{ transform:translateX(0); opacity:1; } }
+@keyframes fadeOut{ to{ opacity:0; transform:translateX(20px); } }
+
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:rgba(168,85,247,0.4); border-radius:8px; }
+
+@media(prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+}
+
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<nav class="navbar">
+  <div class="brand" onclick="goHome()"><span class="brand-icon">⌬</span> DSA<span class="accent">.viz</span></div>
+  <button class="back-btn" id="backBtn" onclick="goBack()" style="display:none;">&larr; Back</button>
+</nav>
+
+<main id="app">
+
+  <!-- HOME -->
+  <section id="page-home" class="page active">
+    <div class="hero">
+      <h1 class="title">DSA <span class="accent">VISUALIZATION</span></h1>
+      <p class="subtitle">An interactive playground for data structures and algorithms</p>
+    </div>
+    <div class="category-grid">
+      <div class="cat-card ripple" onclick="showPage('page-linear')">
+        <div class="cat-icon">▥</div>
+        <h2>Linear Data Structures</h2>
+        <p>Array · Stack · Queue · Linked List</p>
+        <span class="cat-arrow">→</span>
+      </div>
+      <div class="cat-card ripple" onclick="showPage('page-nonlinear')">
+        <div class="cat-icon">◈</div>
+        <h2>Non-Linear Data Structures</h2>
+        <p>Tree · Graph</p>
+        <span class="cat-arrow">→</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINEAR HUB -->
+  <section id="page-linear" class="page">
+    <h2 class="page-title">Linear Data Structures</h2>
+    <div class="ds-grid">
+      <div class="ds-card ripple" onclick="showPage('page-array')">
+        <div class="ds-icon">[ ]</div>
+        <h3>Array</h3>
+        <p class="def">Contiguous, indexed memory block.</p>
+        <div class="complexity-row"><span>Access</span><b>O(1)</b></div>
+        <div class="complexity-row"><span>Insert</span><b>O(n)</b></div>
+        <div class="preview"><div class="mini-box">3</div><div class="mini-box">7</div><div class="mini-box">1</div><div class="mini-box">9</div></div>
+      </div>
+      <div class="ds-card ripple" onclick="showPage('page-stack')">
+        <div class="ds-icon">▤</div>
+        <h3>Stack</h3>
+        <p class="def">LIFO — last in, first out.</p>
+        <div class="complexity-row"><span>Push/Pop</span><b>O(1)</b></div>
+        <div class="complexity-row"><span>Search</span><b>O(n)</b></div>
+        <div class="preview stack-preview"><div class="mini-box">A</div><div class="mini-box">B</div><div class="mini-box">C</div></div>
+      </div>
+      <div class="ds-card ripple" onclick="showPage('page-queue')">
+        <div class="ds-icon">▭▭▭</div>
+        <h3>Queue</h3>
+        <p class="def">FIFO — first in, first out.</p>
+        <div class="complexity-row"><span>Enqueue/Dequeue</span><b>O(1)</b></div>
+        <div class="complexity-row"><span>Search</span><b>O(n)</b></div>
+        <div class="preview"><div class="mini-box">A</div><div class="mini-box">B</div><div class="mini-box">C</div></div>
+      </div>
+      <div class="ds-card ripple" onclick="showPage('page-linkedlist')">
+        <div class="ds-icon">○→○</div>
+        <h3>Linked List</h3>
+        <p class="def">Nodes linked via pointers.</p>
+        <div class="complexity-row"><span>Insert head</span><b>O(1)</b></div>
+        <div class="complexity-row"><span>Search</span><b>O(n)</b></div>
+        <div class="preview"><div class="mini-box">5</div><span class="mini-arrow">→</span><div class="mini-box">2</div><span class="mini-arrow">→</span><div class="mini-box">8</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NONLINEAR HUB -->
+  <section id="page-nonlinear" class="page">
+    <h2 class="page-title">Non-Linear Data Structures</h2>
+    <div class="ds-grid two-col">
+      <div class="ds-card ripple" onclick="showPage('page-tree')">
+        <div class="ds-icon">⏚</div>
+        <h3>Tree (BST)</h3>
+        <p class="def">Hierarchical parent-child nodes.</p>
+        <div class="complexity-row"><span>Search/Insert</span><b>O(log n)</b></div>
+        <div class="complexity-row"><span>Worst case</span><b>O(n)</b></div>
+      </div>
+      <div class="ds-card ripple" onclick="showPage('page-graph')">
+        <div class="ds-icon">◉</div>
+        <h3>Graph</h3>
+        <p class="def">Vertices connected by edges.</p>
+        <div class="complexity-row"><span>BFS/DFS</span><b>O(V+E)</b></div>
+        <div class="complexity-row"><span>Space</span><b>O(V+E)</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARRAY -->
+  <section id="page-array" class="page">
+    <h2 class="page-title">Array Visualization</h2>
+    <div class="workspace">
+      <div class="controls-panel">
+        <div class="control-group">
+          <label>Value</label>
+          <input type="number" id="arr-val" placeholder="value">
+        </div>
+        <div class="control-group">
+          <label>Index</label>
+          <input type="number" id="arr-idx" placeholder="index" min="0">
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="arrOp('insertStart')">Insert start</button>
+          <button class="btn" onclick="arrOp('insertEnd')">Insert end</button>
+          <button class="btn" onclick="arrOp('insertIdx')">Insert at index</button>
+          <button class="btn" onclick="arrOp('deleteStart')">Delete start</button>
+          <button class="btn" onclick="arrOp('deleteEnd')">Delete end</button>
+          <button class="btn" onclick="arrOp('deleteIdx')">Delete at index</button>
+          <button class="btn" onclick="arrOp('update')">Update at index</button>
+          <button class="btn" onclick="arrOp('search')">Search value</button>
+          <button class="btn" onclick="arrOp('traverse')">Traverse</button>
+          <button class="btn" onclick="arrOp('reverse')">Reverse</button>
+          <button class="btn" onclick="arrOp('sortAsc')">Sort ascending</button>
+          <button class="btn" onclick="arrOp('sortDesc')">Sort descending</button>
+          <button class="btn danger" onclick="arrOp('clear')">Clear</button>
+        </div>
+      </div>
+      <div class="visual-panel">
+        <div class="state-label">Current array</div>
+        <div id="arr-view" class="row-view"></div>
+        <div class="info-grid">
+          <div class="info-card"><h4>Explanation</h4><p id="arr-explain">Choose an operation to begin.</p></div>
+          <div class="info-card"><h4>Complexity</h4><p id="arr-complexity">—</p></div>
+          <div class="info-card mono"><h4>Pseudo code</h4><pre id="arr-pseudo">—</pre></div>
+        </div>
+        <div class="log-panel"><h4>Operation log</h4><div id="arr-log" class="log-list"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section id="page-stack" class="page">
+    <h2 class="page-title">Stack Visualization</h2>
+    <div class="workspace">
+      <div class="controls-panel">
+        <div class="control-group">
+          <label>Value</label>
+          <input type="text" id="stack-val" placeholder="value" maxlength="6">
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="stackOp('push')">Push</button>
+          <button class="btn" onclick="stackOp('pop')">Pop</button>
+          <button class="btn" onclick="stackOp('peek')">Peek</button>
+          <button class="btn" onclick="stackOp('isEmpty')">Is empty</button>
+          <button class="btn" onclick="stackOp('isFull')">Is full</button>
+          <button class="btn" onclick="stackOp('size')">Size</button>
+          <button class="btn danger" onclick="stackOp('clear')">Clear</button>
+        </div>
+      </div>
+      <div class="visual-panel">
+        <div class="state-label">Stack (capacity 8) <span class="pointer-tag" id="stack-top-tag">top: —</span></div>
+        <div id="stack-view" class="stack-view"></div>
+        <div class="info-grid">
+          <div class="info-card"><h4>Explanation</h4><p id="stack-explain">Choose an operation to begin.</p></div>
+          <div class="info-card"><h4>Complexity</h4><p id="stack-complexity">—</p></div>
+          <div class="info-card mono"><h4>Pseudo code</h4><pre id="stack-pseudo">—</pre></div>
+        </div>
+        <div class="log-panel"><h4>Operation log</h4><div id="stack-log" class="log-list"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUEUE -->
+  <section id="page-queue" class="page">
+    <h2 class="page-title">Queue Visualization</h2>
+    <div class="workspace">
+      <div class="controls-panel">
+        <div class="control-group">
+          <label>Value</label>
+          <input type="text" id="queue-val" placeholder="value" maxlength="6">
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="queueOp('enqueue')">Enqueue</button>
+          <button class="btn" onclick="queueOp('dequeue')">Dequeue</button>
+          <button class="btn" onclick="queueOp('peek')">Peek</button>
+          <button class="btn" onclick="queueOp('front')">Front</button>
+          <button class="btn" onclick="queueOp('rear')">Rear</button>
+          <button class="btn" onclick="queueOp('size')">Size</button>
+          <button class="btn" onclick="queueOp('isEmpty')">Is empty</button>
+          <button class="btn danger" onclick="queueOp('clear')">Clear</button>
+        </div>
+      </div>
+      <div class="visual-panel">
+        <div class="state-label">
+          Queue (capacity 8)
+          <span class="pointer-tag" id="queue-front-tag">front: —</span>
+          <span class="pointer-tag" id="queue-rear-tag">rear: —</span>
+        </div>
+        <div id="queue-view" class="row-view"></div>
+        <div class="info-grid">
+          <div class="info-card"><h4>Explanation</h4><p id="queue-explain">Choose an operation to begin.</p></div>
+          <div class="info-card"><h4>Complexity</h4><p id="queue-complexity">—</p></div>
+          <div class="info-card mono"><h4>Pseudo code</h4><pre id="queue-pseudo">—</pre></div>
+        </div>
+        <div class="log-panel"><h4>Operation log</h4><div id="queue-log" class="log-list"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINKED LIST -->
+  <section id="page-linkedlist" class="page">
+    <h2 class="page-title">Linked List Visualization</h2>
+    <div class="workspace">
+      <div class="controls-panel">
+        <div class="control-group">
+          <label>Value</label>
+          <input type="text" id="ll-val" placeholder="value" maxlength="6">
+        </div>
+        <div class="control-group">
+          <label>Position</label>
+          <input type="number" id="ll-pos" placeholder="index" min="0">
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="llOp('insertBegin')">Insert begin</button>
+          <button class="btn" onclick="llOp('insertEnd')">Insert end</button>
+          <button class="btn" onclick="llOp('insertPos')">Insert at position</button>
+          <button class="btn" onclick="llOp('deleteBegin')">Delete begin</button>
+          <button class="btn" onclick="llOp('deleteEnd')">Delete end</button>
+          <button class="btn" onclick="llOp('deletePos')">Delete at position</button>
+          <button class="btn" onclick="llOp('search')">Search</button>
+          <button class="btn" onclick="llOp('traverse')">Traverse</button>
+          <button class="btn" onclick="llOp('reverse')">Reverse</button>
+          <button class="btn" onclick="llOp('update')">Update at position</button>
+          <button class="btn danger" onclick="llOp('clear')">Clear</button>
+        </div>
+      </div>
+      <div class="visual-panel">
+        <div class="state-label">
+          Linked list
+          <span class="pointer-tag" id="ll-head-tag">head: —</span>
+          <span class="pointer-tag" id="ll-tail-tag">tail: —</span>
+        </div>
+        <div id="ll-view" class="row-view"></div>
+        <div class="info-grid">
+          <div class="info-card"><h4>Explanation</h4><p id="ll-explain">Choose an operation to begin.</p></div>
+          <div class="info-card"><h4>Complexity</h4><p id="ll-complexity">—</p></div>
+          <div class="info-card mono"><h4>Pseudo code</h4><pre id="ll-pseudo">—</pre></div>
+        </div>
+        <div class="log-panel"><h4>Operation log</h4><div id="ll-log" class="log-list"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TREE -->
+  <section id="page-tree" class="page">
+    <h2 class="page-title">Binary Search Tree Visualization</h2>
+    <div class="workspace">
+      <div class="controls-panel">
+        <div class="control-group">
+          <label>Value</label>
+          <input type="number" id="tree-val" placeholder="value">
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="treeOp('insert')">Insert</button>
+          <button class="btn" onclick="treeOp('delete')">Delete</button>
+          <button class="btn" onclick="treeOp('search')">Search</button>
+          <button class="btn" onclick="treeOp('inorder')">Inorder</button>
+          <button class="btn" onclick="treeOp('preorder')">Preorder</button>
+          <button class="btn" onclick="treeOp('postorder')">Postorder</button>
+          <button class="btn" onclick="treeOp('levelorder')">Level order</button>
+          <button class="btn" onclick="treeOp('min')">Find min</button>
+          <button class="btn" onclick="treeOp('max')">Find max</button>
+          <button class="btn" onclick="treeOp('height')">Height</button>
+          <button class="btn" onclick="treeOp('count')">Count nodes</button>
+          <button class="btn danger" onclick="treeOp('clear')">Clear tree</button>
+        </div>
+      </div>
+      <div class="visual-panel">
+        <div class="state-label">Tree structure</div>
+        <div id="tree-view" class="tree-view"><svg id="tree-svg"></svg></div>
+        <div class="info-grid">
+          <div class="info-card"><h4>Explanation</h4><p id="tree-explain">Choose an operation to begin.</p></div>
+          <div class="info-card"><h4>Complexity</h4><p id="tree-complexity">—</p></div>
+          <div class="info-card mono"><h4>Pseudo code</h4><pre id="tree-pseudo">—</pre></div>
+        </div>
+        <div class="log-panel"><h4>Operation log</h4><div id="tree-log" class="log-list"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRAPH -->
+  <section id="page-graph" class="page">
+    <h2 class="page-title">Graph Visualization</h2>
+    <div class="workspace">
+      <div class="controls-panel">
+        <div class="control-group">
+          <label>Vertex</label>
+          <input type="text" id="graph-vertex" placeholder="label" maxlength="3">
+        </div>
+        <div class="control-group">
+          <label>Edge from</label>
+          <input type="text" id="graph-from" placeholder="A" maxlength="3">
+        </div>
+        <div class="control-group">
+          <label>Edge to</label>
+          <input type="text" id="graph-to" placeholder="B" maxlength="3">
+        </div>
+        <div class="control-group">
+          <label>Start node (BFS/DFS)</label>
+          <input type="text" id="graph-start" placeholder="A" maxlength="3">
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="graphOp('addVertex')">Add vertex</button>
+          <button class="btn" onclick="graphOp('removeVertex')">Remove vertex</button>
+          <button class="btn" onclick="graphOp('addEdge')">Add edge</button>
+          <button class="btn" onclick="graphOp('removeEdge')">Remove edge</button>
+          <button class="btn" onclick="graphOp('bfs')">BFS</button>
+          <button class="btn" onclick="graphOp('dfs')">DFS</button>
+          <button class="btn danger" onclick="graphOp('reset')">Reset graph</button>
+        </div>
+      </div>
+      <div class="visual-panel">
+        <div class="state-label">Graph (drag nodes to rearrange)</div>
+        <div id="graph-view" class="graph-view"><svg id="graph-svg"></svg></div>
+        <div class="info-grid">
+          <div class="info-card"><h4>Explanation</h4><p id="graph-explain">Choose an operation to begin.</p></div>
+          <div class="info-card"><h4>Complexity</h4><p id="graph-complexity">—</p></div>
+          <div class="info-card mono"><h4>Pseudo code</h4><pre id="graph-pseudo">—</pre></div>
+        </div>
+        <div class="log-panel"><h4>Operation log</h4><div id="graph-log" class="log-list"></div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast-container"></div>
+
+<script>
+/* ============ NAVIGATION ============ */
+const history_stack = ['page-home'];
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  history_stack.push(id);
+  document.getElementById('backBtn').style.display = id==='page-home' ? 'none' : 'inline-block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function goBack(){
+  if(history_stack.length>1){
+    history_stack.pop();
+    const prev = history_stack[history_stack.length-1];
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(prev).classList.add('active');
+    document.getElementById('backBtn').style.display = prev==='page-home' ? 'none':'inline-block';
+  } else {
+    goHome();
+  }
+}
+function goHome(){
+  history_stack.length = 0;
+  history_stack.push('page-home');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-home').classList.add('active');
+  document.getElementById('backBtn').style.display='none';
+}
+
+document.querySelectorAll('.ripple').forEach(el=>{
+  el.addEventListener('mousemove', e=>{
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--rx', ((e.clientX-r.left)/r.width*100)+'%');
+    el.style.setProperty('--ry', ((e.clientY-r.top)/r.height*100)+'%');
+  });
+});
+
+/* ============ TOASTS ============ */
+function toast(msg, type='info'){
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast '+type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+function log(panelId, msg){
+  const el = document.getElementById(panelId);
+  const d = document.createElement('div');
+  d.textContent = msg;
+  el.appendChild(d);
+  if(el.children.length>40) el.removeChild(el.firstChild);
+}
+function setInfo(prefix, explain, complexity, pseudo){
+  document.getElementById(prefix+'-explain').textContent = explain;
+  document.getElementById(prefix+'-complexity').textContent = complexity;
+  document.getElementById(prefix+'-pseudo').textContent = pseudo;
+}
+function getInput(id, fallback){
+  const el = document.getElementById(id);
+  const v = el.value.trim();
+  el.value = '';
+  return v === '' ? (fallback!==undefined ? fallback : null) : v;
+}
+
+/* ============ PARTICLE BACKGROUND ============ */
+(function particles(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let w,h,pts=[];
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const COUNT = Math.min(70, Math.floor(window.innerWidth/22));
+  for(let i=0;i<COUNT;i++){
+    pts.push({
+      x:Math.random()*w, y:Math.random()*h,
+      vx:(Math.random()-0.5)*0.3, vy:(Math.random()-0.5)*0.3,
+      r:Math.random()*1.6+0.6
+    });
+  }
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(){
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = 'rgba(168,85,247,0.5)';
+    pts.forEach(p=>{
+      if(!reduceMotion){ p.x+=p.vx; p.y+=p.vy; }
+      if(p.x<0||p.x>w) p.vx*=-1;
+      if(p.y<0||p.y>h) p.vy*=-1;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    });
+    for(let i=0;i<pts.length;i++){
+      for(let j=i+1;j<pts.length;j++){
+        const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist<110){
+          ctx.strokeStyle = 'rgba(77,124,255,'+(0.12*(1-dist/110))+')';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x,pts[i].y);
+          ctx.lineTo(pts[j].x,pts[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    if(!reduceMotion) requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ============ ARRAY ============ */
+let arr = [];
+
+function renderArray(highlightIdx=[], compareIdx=[], successIdx=[]){
+  const v = document.getElementById('arr-view');
+  v.innerHTML = '';
+  if(arr.length===0){ v.innerHTML = '<span class="empty-note">empty array</span>'; return; }
+  arr.forEach((val,i)=>{
+    const c = document.createElement('div');
+    c.className = 'cell';
+    if(highlightIdx.includes(i)) c.classList.add('highlight');
+    if(compareIdx.includes(i)) c.classList.add('compare');
+    if(successIdx.includes(i)) c.classList.add('success');
+    const idxLabel = document.createElement('span');
+    idxLabel.className = 'idx';
+    idxLabel.textContent = i;
+    c.appendChild(idxLabel);
+    const txt = document.createElement('span');
+    txt.textContent = val;
+    c.appendChild(txt);
+    v.appendChild(c);
+  });
+}
+
+async function arrOp(op){
+  const val = getInput('arr-val');
+  const idxRaw = getInput('arr-idx');
+  const idx = idxRaw===null ? null : parseInt(idxRaw);
+  switch(op){
+    case 'insertStart':{
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      arr.unshift(Number(v));
+      renderArray([0]);
+      setInfo('arr', 'Inserted '+v+' at the beginning. All elements shift right by one.', 'Time O(n), Space O(1)', 'function insertStart(arr, val):\n  shift all elements right\n  arr[0] = val');
+      log('arr-log', 'Insert start: '+v); toast('Inserted at start','success');
+      break;
+    }
+    case 'insertEnd':{
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      arr.push(Number(v));
+      renderArray([arr.length-1]);
+      setInfo('arr', 'Inserted '+v+' at the end. No shifting required.', 'Time O(1) amortized, Space O(1)', 'function insertEnd(arr, val):\n  arr[arr.length] = val');
+      log('arr-log', 'Insert end: '+v); toast('Inserted at end','success');
+      break;
+    }
+    case 'insertIdx':{
+      if(idx===null || idx<0 || idx>arr.length){ toast('Enter a valid index (0 to '+arr.length+')','error'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      arr.splice(idx,0,Number(v));
+      renderArray([idx]);
+      setInfo('arr', 'Inserted '+v+' at index '+idx+'. Elements after this index shift right.', 'Time O(n), Space O(1)', 'function insertAt(arr, idx, val):\n  shift elements from idx rightward\n  arr[idx] = val');
+      log('arr-log', 'Insert '+v+' at index '+idx); toast('Inserted at index '+idx,'success');
+      break;
+    }
+    case 'deleteStart':{
+      if(arr.length===0){ toast('Array is empty','error'); return; }
+      renderArray([],[],[0]);
+      const removed = arr[0];
+      setTimeout(()=>{ arr.shift(); renderArray(); }, 300);
+      setInfo('arr', 'Deleted '+removed+' from the start. Remaining elements shift left.', 'Time O(n), Space O(1)', 'function deleteStart(arr):\n  remove arr[0]\n  shift all elements left');
+      log('arr-log', 'Delete start: '+removed); toast('Deleted from start','success');
+      break;
+    }
+    case 'deleteEnd':{
+      if(arr.length===0){ toast('Array is empty','error'); return; }
+      const li = arr.length-1;
+      renderArray([],[],[li]);
+      const removed = arr[li];
+      setTimeout(()=>{ arr.pop(); renderArray(); }, 300);
+      setInfo('arr', 'Deleted '+removed+' from the end.', 'Time O(1), Space O(1)', 'function deleteEnd(arr):\n  remove arr[arr.length - 1]');
+      log('arr-log', 'Delete end: '+removed); toast('Deleted from end','success');
+      break;
+    }
+    case 'deleteIdx':{
+      if(idx===null || idx<0 || idx>=arr.length){ toast('Enter a valid index (0 to '+(arr.length-1)+')','error'); return; }
+      renderArray([],[],[idx]);
+      const removed = arr[idx];
+      setTimeout(()=>{ arr.splice(idx,1); renderArray(); }, 300);
+      setInfo('arr', 'Deleted '+removed+' from index '+idx+'. Elements after shift left.', 'Time O(n), Space O(1)', 'function deleteAt(arr, idx):\n  remove arr[idx]\n  shift elements left');
+      log('arr-log', 'Delete index '+idx+': '+removed); toast('Deleted index '+idx,'success');
+      break;
+    }
+    case 'update':{
+      if(idx===null || idx<0 || idx>=arr.length){ toast('Enter a valid index','error'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      arr[idx] = Number(v);
+      renderArray([idx]);
+      setInfo('arr', 'Updated index '+idx+' to '+v+'.', 'Time O(1), Space O(1)', 'function update(arr, idx, val):\n  arr[idx] = val');
+      log('arr-log', 'Update index '+idx+' to '+v); toast('Updated index '+idx,'success');
+      break;
+    }
+    case 'search':{
+      if(val===null){ toast('Enter a value to search','error'); return; }
+      const target = Number(val);
+      let found = -1;
+      for(let i=0;i<arr.length;i++){
+        renderArray([],[i]);
+        await sleep(220);
+        if(arr[i]===target){ found = i; break; }
+      }
+      if(found>=0){ renderArray([],[],[found]); setInfo('arr', 'Found '+target+' at index '+found+' using linear search.', 'Time O(n), Space O(1)', 'function search(arr, target):\n  for i in 0..n-1:\n    if arr[i] == target: return i\n  return -1'); log('arr-log','Search '+target+': found at '+found); toast('Found at index '+found,'success'); }
+      else { renderArray(); setInfo('arr', target+' was not found in the array.', 'Time O(n), Space O(1)', 'function search(arr, target):\n  for i in 0..n-1:\n    if arr[i] == target: return i\n  return -1'); log('arr-log','Search '+target+': not found'); toast('Not found','error'); }
+      break;
+    }
+    case 'traverse':{
+      for(let i=0;i<arr.length;i++){
+        renderArray([i]);
+        await sleep(260);
+      }
+      renderArray();
+      setInfo('arr', 'Traversed every element from index 0 to '+(arr.length-1)+'.', 'Time O(n), Space O(1)', 'function traverse(arr):\n  for i in 0..n-1:\n    visit(arr[i])');
+      log('arr-log','Traversed full array'); toast('Traversal complete','info');
+      break;
+    }
+    case 'reverse':{
+      arr.reverse();
+      renderArray(arr.map((_,i)=>i));
+      setInfo('arr', 'Reversed the array in place using two pointers.', 'Time O(n), Space O(1)', 'function reverse(arr):\n  l=0, r=n-1\n  while l<r:\n    swap(arr[l], arr[r])\n    l++, r--');
+      log('arr-log','Reversed array'); toast('Array reversed','success');
+      break;
+    }
+    case 'sortAsc':{
+      await bubbleSort(true);
+      setInfo('arr', 'Sorted ascending using bubble sort, swapping adjacent out-of-order pairs.', 'Time O(n^2), Space O(1)', 'function bubbleSort(arr):\n  for i in 0..n-1:\n    for j in 0..n-i-2:\n      if arr[j] > arr[j+1]: swap');
+      log('arr-log','Sorted ascending'); toast('Sorted ascending','success');
+      break;
+    }
+    case 'sortDesc':{
+      await bubbleSort(false);
+      setInfo('arr', 'Sorted descending using bubble sort.', 'Time O(n^2), Space O(1)', 'function bubbleSort(arr):\n  for i in 0..n-1:\n    for j in 0..n-i-2:\n      if arr[j] < arr[j+1]: swap');
+      log('arr-log','Sorted descending'); toast('Sorted descending','success');
+      break;
+    }
+    case 'clear':{
+      arr = [];
+      renderArray();
+      setInfo('arr', 'Array cleared.', 'Time O(1), Space O(1)', 'function clear(arr):\n  arr = []');
+      log('arr-log','Cleared array'); toast('Array cleared','info');
+      break;
+    }
+  }
+}
+async function bubbleSort(asc){
+  const n = arr.length;
+  for(let i=0;i<n;i++){
+    for(let j=0;j<n-i-1;j++){
+      renderArray([],[j,j+1]);
+      await sleep(160);
+      if((asc && arr[j]>arr[j+1]) || (!asc && arr[j]<arr[j+1])){
+        [arr[j],arr[j+1]] = [arr[j+1],arr[j]];
+        renderArray([],[j,j+1]);
+        await sleep(120);
+      }
+    }
+  }
+  renderArray(arr.map((_,i)=>i));
+}
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+renderArray();
+
+/* ============ STACK ============ */
+let stack = [];
+const STACK_CAP = 8;
+function renderStack(){
+  const v = document.getElementById('stack-view');
+  v.innerHTML = '';
+  document.getElementById('stack-top-tag').textContent = 'top: '+(stack.length? stack[stack.length-1] : '—');
+  if(stack.length===0){ v.innerHTML = '<span class="empty-note">empty stack</span>'; return; }
+  stack.forEach((val,i)=>{
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.style.width='90px';
+    if(i===stack.length-1) c.classList.add('top-marker','highlight');
+    c.textContent = val;
+    v.appendChild(c);
+  });
+}
+function stackOp(op){
+  const val = getInput('stack-val');
+  switch(op){
+    case 'push':{
+      if(stack.length>=STACK_CAP){ setInfo('stack','Stack overflow — capacity reached.', 'Time O(1)','—'); log('stack-log','Overflow on push'); toast('Stack overflow','error'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      stack.push(v); renderStack();
+      setInfo('stack', 'Pushed '+v+' onto the top of the stack.', 'Time O(1), Space O(1)', 'function push(stack, val):\n  stack[top+1] = val\n  top++');
+      log('stack-log','Push '+v); toast('Pushed '+v,'success');
+      break;
+    }
+    case 'pop':{
+      if(stack.length===0){ setInfo('stack','Stack underflow — nothing to pop.', 'Time O(1)','—'); log('stack-log','Underflow on pop'); toast('Stack underflow','error'); return; }
+      const v = stack.pop(); renderStack();
+      setInfo('stack', 'Popped '+v+' from the top.', 'Time O(1), Space O(1)', 'function pop(stack):\n  val = stack[top]\n  top--\n  return val');
+      log('stack-log','Pop '+v); toast('Popped '+v,'success');
+      break;
+    }
+    case 'peek':{
+      if(stack.length===0){ toast('Stack is empty','error'); return; }
+      setInfo('stack', 'Top element is '+stack[stack.length-1]+'.', 'Time O(1), Space O(1)', 'function peek(stack):\n  return stack[top]');
+      log('stack-log','Peek: '+stack[stack.length-1]); toast('Top: '+stack[stack.length-1],'info');
+      break;
+    }
+    case 'isEmpty':{
+      const r = stack.length===0;
+      setInfo('stack', 'Is empty? '+r+'.', 'Time O(1)', 'function isEmpty(stack):\n  return top == -1');
+      log('stack-log','isEmpty: '+r); toast('isEmpty: '+r,'info');
+      break;
+    }
+    case 'isFull':{
+      const r = stack.length>=STACK_CAP;
+      setInfo('stack', 'Is full? '+r+' (capacity '+STACK_CAP+').', 'Time O(1)', 'function isFull(stack):\n  return top == capacity-1');
+      log('stack-log','isFull: '+r); toast('isFull: '+r,'info');
+      break;
+    }
+    case 'size':{
+      setInfo('stack', 'Stack size is '+stack.length+'.', 'Time O(1)', 'function size(stack):\n  return top + 1');
+      log('stack-log','Size: '+stack.length); toast('Size: '+stack.length,'info');
+      break;
+    }
+    case 'clear':{
+      stack=[]; renderStack();
+      setInfo('stack','Stack cleared.', 'Time O(1)', 'function clear(stack):\n  top = -1');
+      log('stack-log','Cleared'); toast('Stack cleared','info');
+      break;
+    }
+  }
+}
+renderStack();
+
+/* ============ QUEUE ============ */
+let queue = [];
+const QUEUE_CAP = 8;
+function renderQueue(){
+  const v = document.getElementById('queue-view');
+  v.innerHTML = '';
+  document.getElementById('queue-front-tag').textContent = 'front: '+(queue.length? queue[0]:'—');
+  document.getElementById('queue-rear-tag').textContent = 'rear: '+(queue.length? queue[queue.length-1]:'—');
+  if(queue.length===0){ v.innerHTML = '<span class="empty-note">empty queue</span>'; return; }
+  queue.forEach((val,i)=>{
+    const c = document.createElement('div');
+    c.className = 'cell';
+    if(i===0) c.classList.add('highlight');
+    c.textContent = val;
+    v.appendChild(c);
+    if(i<queue.length-1){
+      const a = document.createElement('span');
+      a.className = 'arrow-link'; a.textContent = '→';
+      v.appendChild(a);
+    }
+  });
+}
+function queueOp(op){
+  const val = getInput('queue-val');
+  switch(op){
+    case 'enqueue':{
+      if(queue.length>=QUEUE_CAP){ toast('Queue is full','error'); log('queue-log','Overflow on enqueue'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      queue.push(v); renderQueue();
+      setInfo('queue', 'Enqueued '+v+' at the rear.', 'Time O(1), Space O(1)', 'function enqueue(q, val):\n  q[rear] = val\n  rear++');
+      log('queue-log','Enqueue '+v); toast('Enqueued '+v,'success');
+      break;
+    }
+    case 'dequeue':{
+      if(queue.length===0){ toast('Queue is empty','error'); log('queue-log','Underflow on dequeue'); return; }
+      const v = queue.shift(); renderQueue();
+      setInfo('queue', 'Dequeued '+v+' from the front.', 'Time O(1), Space O(1)', 'function dequeue(q):\n  val = q[front]\n  front++\n  return val');
+      log('queue-log','Dequeue '+v); toast('Dequeued '+v,'success');
+      break;
+    }
+    case 'peek':{
+      if(queue.length===0){ toast('Queue is empty','error'); return; }
+      setInfo('queue', 'Front element is '+queue[0]+'.', 'Time O(1)', 'function peek(q):\n  return q[front]');
+      log('queue-log','Peek: '+queue[0]); toast('Front: '+queue[0],'info');
+      break;
+    }
+    case 'front':{
+      if(queue.length===0){ toast('Queue is empty','error'); return; }
+      setInfo('queue', 'Front is '+queue[0]+'.', 'Time O(1)', 'return q[front]');
+      log('queue-log','Front: '+queue[0]); toast('Front: '+queue[0],'info');
+      break;
+    }
+    case 'rear':{
+      if(queue.length===0){ toast('Queue is empty','error'); return; }
+      setInfo('queue', 'Rear is '+queue[queue.length-1]+'.', 'Time O(1)', 'return q[rear]');
+      log('queue-log','Rear: '+queue[queue.length-1]); toast('Rear: '+queue[queue.length-1],'info');
+      break;
+    }
+    case 'size':{
+      setInfo('queue', 'Queue size is '+queue.length+'.', 'Time O(1)', 'return rear - front + 1');
+      log('queue-log','Size: '+queue.length); toast('Size: '+queue.length,'info');
+      break;
+    }
+    case 'isEmpty':{
+      const r = queue.length===0;
+      setInfo('queue', 'Is empty? '+r+'.', 'Time O(1)', 'return front > rear');
+      log('queue-log','isEmpty: '+r); toast('isEmpty: '+r,'info');
+      break;
+    }
+    case 'clear':{
+      queue=[]; renderQueue();
+      setInfo('queue','Queue cleared.', 'Time O(1)', 'front = rear = -1');
+      log('queue-log','Cleared'); toast('Queue cleared','info');
+      break;
+    }
+  }
+}
+renderQueue();
+
+/* ============ LINKED LIST ============ */
+let llist = [];
+const LL_CAP = 8;
+function renderLL(){
+  const v = document.getElementById('ll-view');
+  v.innerHTML = '';
+  document.getElementById('ll-head-tag').textContent = 'head: '+(llist.length? llist[0]:'—');
+  document.getElementById('ll-tail-tag').textContent = 'tail: '+(llist.length? llist[llist.length-1]:'—');
+  if(llist.length===0){ v.innerHTML = '<span class="empty-note">empty list</span>'; return; }
+  llist.forEach((val,i)=>{
+    const c = document.createElement('div');
+    c.className = 'cell';
+    if(i===0) c.classList.add('highlight');
+    c.textContent = val;
+    v.appendChild(c);
+    const a = document.createElement('span');
+    a.className = 'arrow-link';
+    a.textContent = '→';
+    v.appendChild(a);
+  });
+  const nullTag = document.createElement('span');
+  nullTag.className = 'empty-note';
+  nullTag.textContent = 'NULL';
+  v.appendChild(nullTag);
+}
+function llOp(op){
+  const val = getInput('ll-val');
+  const posRaw = getInput('ll-pos');
+  const pos = posRaw===null ? null : parseInt(posRaw);
+  switch(op){
+    case 'insertBegin':{
+      if(llist.length>=LL_CAP){ toast('List full for this demo','error'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      llist.unshift(v); renderLL();
+      setInfo('ll', 'Created node '+v+', pointed it to the old head, and updated head.', 'Time O(1), Space O(1)', 'function insertBegin(val):\n  node.next = head\n  head = node');
+      log('ll-log','Insert begin: '+v); toast('Inserted at head','success');
+      break;
+    }
+    case 'insertEnd':{
+      if(llist.length>=LL_CAP){ toast('List full for this demo','error'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      llist.push(v); renderLL();
+      setInfo('ll', 'Traversed to the tail and linked new node '+v+' after it.', 'Time O(n) without tail pointer, O(1) with tail pointer', 'function insertEnd(val):\n  node = new Node(val)\n  tail.next = node\n  tail = node');
+      log('ll-log','Insert end: '+v); toast('Inserted at tail','success');
+      break;
+    }
+    case 'insertPos':{
+      if(llist.length>=LL_CAP){ toast('List full for this demo','error'); return; }
+      let p = pos===null ? llist.length : Math.max(0, Math.min(pos, llist.length));
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      llist.splice(p,0,v); renderLL();
+      setInfo('ll', 'Traversed to position '+p+' and relinked pointers to insert '+v+'.', 'Time O(n), Space O(1)', 'function insertAt(pos, val):\n  walk to node before pos\n  node.next = prev.next\n  prev.next = node');
+      log('ll-log','Insert '+v+' at position '+p); toast('Inserted at position '+p,'success');
+      break;
+    }
+    case 'deleteBegin':{
+      if(llist.length===0){ toast('List is empty','error'); return; }
+      const v = llist.shift(); renderLL();
+      setInfo('ll', 'Moved head pointer to the second node, freeing the old head ('+v+').', 'Time O(1), Space O(1)', 'function deleteBegin():\n  head = head.next');
+      log('ll-log','Delete begin: '+v); toast('Deleted head','success');
+      break;
+    }
+    case 'deleteEnd':{
+      if(llist.length===0){ toast('List is empty','error'); return; }
+      const v = llist.pop(); renderLL();
+      setInfo('ll', 'Traversed to the second-last node and set its next to null, removing '+v+'.', 'Time O(n), Space O(1)', 'function deleteEnd():\n  walk to second-last node\n  node.next = null');
+      log('ll-log','Delete end: '+v); toast('Deleted tail','success');
+      break;
+    }
+    case 'deletePos':{
+      if(pos===null || pos<0 || pos>=llist.length){ toast('Enter a valid position','error'); return; }
+      const v = llist.splice(pos,1)[0]; renderLL();
+      setInfo('ll', 'Relinked the previous node to skip over position '+pos+', removing '+v+'.', 'Time O(n), Space O(1)', 'function deleteAt(pos):\n  walk to node before pos\n  prev.next = prev.next.next');
+      log('ll-log','Delete position '+pos+': '+v); toast('Deleted position '+pos,'success');
+      break;
+    }
+    case 'search':{
+      if(val===null){ toast('Enter a value to search','error'); return; }
+      const target = String(val);
+      const i = llist.findIndex(x=>String(x)===target);
+      if(i>=0){ setInfo('ll', 'Found '+target+' at position '+i+' after traversing from head.', 'Time O(n), Space O(1)', 'function search(val):\n  walk = head\n  while walk:\n    if walk.val == val: return true\n    walk = walk.next'); log('ll-log','Search '+target+': found at '+i); toast('Found at position '+i,'success'); }
+      else { setInfo('ll', target+' was not found in the list.', 'Time O(n)', 'same as above'); log('ll-log','Search '+target+': not found'); toast('Not found','error'); }
+      break;
+    }
+    case 'traverse':{
+      setInfo('ll', 'Traversed all '+llist.length+' nodes from head to null.', 'Time O(n), Space O(1)', 'function traverse():\n  walk = head\n  while walk:\n    visit(walk)\n    walk = walk.next');
+      log('ll-log','Traversed list'); toast('Traversal complete','info');
+      break;
+    }
+    case 'reverse':{
+      llist.reverse(); renderLL();
+      setInfo('ll', 'Reversed all pointers so each node points to its previous neighbor; head and tail swapped.', 'Time O(n), Space O(1)', 'function reverse():\n  prev = null, curr = head\n  while curr:\n    next = curr.next\n    curr.next = prev\n    prev = curr; curr = next\n  head = prev');
+      log('ll-log','Reversed list'); toast('List reversed','success');
+      break;
+    }
+    case 'update':{
+      if(pos===null || pos<0 || pos>=llist.length){ toast('Enter a valid position','error'); return; }
+      if(val===null){ toast('Enter a value','error'); return; }
+      const v = val;
+      llist[pos] = v; renderLL();
+      setInfo('ll', 'Updated the value at position '+pos+' to '+v+'.', 'Time O(n) to reach, O(1) to set', 'function update(pos, val):\n  walk to position\n  walk.val = val');
+      log('ll-log','Update position '+pos+' to '+v); toast('Updated','success');
+      break;
+    }
+    case 'clear':{
+      llist = []; renderLL();
+      setInfo('ll','List cleared.', 'Time O(1)', 'head = null');
+      log('ll-log','Cleared'); toast('List cleared','info');
+      break;
+    }
+  }
+}
+renderLL();
+
+/* ============ TREE (BST) ============ */
+let treeRoot = null;
+function makeNode(val){ return {val, left:null, right:null, x:0, y:0}; }
+
+function treeOp(op){
+  const valRaw = getInput('tree-val');
+  const val = valRaw===null ? null : Number(valRaw);
+  switch(op){
+    case 'insert':{
+      if(val===null){ toast('Enter a value','error'); return; }
+      if(bstFind(treeRoot, val)){ toast('Value already exists','error'); return; }
+      treeRoot = bstInsert(treeRoot, val);
+      renderTree();
+      setInfo('tree', 'Inserted '+val+' by walking left/right from the root until an empty spot was found.', 'Time O(log n) avg, O(n) worst, Space O(1)', 'function insert(node, val):\n  if node == null: return new Node(val)\n  if val < node.val: node.left = insert(node.left, val)\n  else: node.right = insert(node.right, val)\n  return node');
+      log('tree-log','Insert '+val); toast('Inserted '+val,'success');
+      break;
+    }
+    case 'delete':{
+      if(val===null){ toast('Enter a value','error'); return; }
+      if(!bstFind(treeRoot, val)){ toast('Value not found','error'); return; }
+      treeRoot = bstDelete(treeRoot, val);
+      renderTree();
+      setInfo('tree', 'Deleted '+val+'. If it had two children, replaced it with its inorder successor.', 'Time O(log n) avg, O(n) worst', 'function delete(node, val):\n  find node\n  if leaf: remove\n  elif one child: splice\n  else: replace with inorder successor');
+      log('tree-log','Delete '+val); toast('Deleted '+val,'success');
+      break;
+    }
+    case 'search':{
+      if(val===null){ toast('Enter a value','error'); return; }
+      const found = bstFind(treeRoot, val);
+      renderTree(found ? [val] : []);
+      setInfo('tree', found ? 'Found '+val+' by comparing at each node and going left or right.' : val+' was not found in the tree.', 'Time O(log n) avg, O(n) worst', 'function search(node, val):\n  if node == null: return false\n  if node.val == val: return true\n  return val < node.val ? search(left) : search(right)');
+      log('tree-log','Search '+val+': '+(found?'found':'not found')); toast(found?'Found':'Not found', found?'success':'error');
+      break;
+    }
+    case 'inorder':{
+      const out=[]; inorder(treeRoot,out);
+      renderTree(out);
+      setInfo('tree', 'Inorder (left, root, right): '+out.join(', ')+'. Produces sorted order for a BST.', 'Time O(n), Space O(n)', 'function inorder(node):\n  if node:\n    inorder(node.left)\n    visit(node.val)\n    inorder(node.right)');
+      log('tree-log','Inorder: '+out.join(',')); toast('Inorder traversal done','info');
+      break;
+    }
+    case 'preorder':{
+      const out=[]; preorder(treeRoot,out);
+      renderTree(out);
+      setInfo('tree', 'Preorder (root, left, right): '+out.join(', ')+'.', 'Time O(n), Space O(n)', 'function preorder(node):\n  if node:\n    visit(node.val)\n    preorder(node.left)\n    preorder(node.right)');
+      log('tree-log','Preorder: '+out.join(',')); toast('Preorder traversal done','info');
+      break;
+    }
+    case 'postorder':{
+      const out=[]; postorder(treeRoot,out);
+      renderTree(out);
+      setInfo('tree', 'Postorder (left, right, root): '+out.join(', ')+'.', 'Time O(n), Space O(n)', 'function postorder(node):\n  if node:\n    postorder(node.left)\n    postorder(node.right)\n    visit(node.val)');
+      log('tree-log','Postorder: '+out.join(',')); toast('Postorder traversal done','info');
+      break;
+    }
+    case 'levelorder':{
+      const out=[];
+      if(treeRoot){
+        const q=[treeRoot];
+        while(q.length){ const n=q.shift(); out.push(n.val); if(n.left)q.push(n.left); if(n.right)q.push(n.right); }
+      }
+      renderTree(out);
+      setInfo('tree', 'Level order (BFS): '+out.join(', ')+'.', 'Time O(n), Space O(n)', 'function levelOrder(root):\n  queue = [root]\n  while queue:\n    n = queue.dequeue()\n    visit(n.val)\n    enqueue children');
+      log('tree-log','Level order: '+out.join(',')); toast('Level order done','info');
+      break;
+    }
+    case 'min':{
+      if(!treeRoot){ toast('Tree is empty','error'); return; }
+      let n=treeRoot; while(n.left) n=n.left;
+      renderTree([n.val]);
+      setInfo('tree', 'Minimum value is '+n.val+', found by always going left.', 'Time O(log n) avg, O(n) worst', 'function findMin(node):\n  while node.left: node = node.left\n  return node.val');
+      log('tree-log','Min: '+n.val); toast('Min: '+n.val,'info');
+      break;
+    }
+    case 'max':{
+      if(!treeRoot){ toast('Tree is empty','error'); return; }
+      let n=treeRoot; while(n.right) n=n.right;
+      renderTree([n.val]);
+      setInfo('tree', 'Maximum value is '+n.val+', found by always going right.', 'Time O(log n) avg, O(n) worst', 'function findMax(node):\n  while node.right: node = node.right\n  return node.val');
+      log('tree-log','Max: '+n.val); toast('Max: '+n.val,'info');
+      break;
+    }
+    case 'height':{
+      const h = treeHeight(treeRoot);
+      setInfo('tree', 'Tree height is '+h+' (number of edges on the longest root-to-leaf path).', 'Time O(n), Space O(h)', 'function height(node):\n  if node == null: return -1\n  return 1 + max(height(left), height(right))');
+      log('tree-log','Height: '+h); toast('Height: '+h,'info');
+      break;
+    }
+    case 'count':{
+      const c = countNodes(treeRoot);
+      setInfo('tree', 'Tree contains '+c+' nodes.', 'Time O(n), Space O(h)', 'function count(node):\n  if node == null: return 0\n  return 1 + count(left) + count(right)');
+      log('tree-log','Count: '+c); toast('Nodes: '+c,'info');
+      break;
+    }
+    case 'clear':{
+      treeRoot = null; renderTree();
+      setInfo('tree','Tree cleared.', 'Time O(1)', 'root = null');
+      log('tree-log','Cleared'); toast('Tree cleared','info');
+      break;
+    }
+  }
+}
+function bstInsert(node,val){ if(!node) return makeNode(val); if(val<node.val) node.left=bstInsert(node.left,val); else node.right=bstInsert(node.right,val); return node; }
+function bstFind(node,val){ if(!node) return false; if(node.val===val) return true; return val<node.val ? bstFind(node.left,val) : bstFind(node.right,val); }
+function bstDelete(node,val){
+  if(!node) return null;
+  if(val<node.val) node.left = bstDelete(node.left,val);
+  else if(val>node.val) node.right = bstDelete(node.right,val);
+  else{
+    if(!node.left) return node.right;
+    if(!node.right) return node.left;
+    let succ = node.right; while(succ.left) succ=succ.left;
+    node.val = succ.val;
+    node.right = bstDelete(node.right, succ.val);
+  }
+  return node;
+}
+function inorder(node,out){ if(node){ inorder(node.left,out); out.push(node.val); inorder(node.right,out); } }
+function preorder(node,out){ if(node){ out.push(node.val); preorder(node.left,out); preorder(node.right,out); } }
+function postorder(node,out){ if(node){ postorder(node.left,out); postorder(node.right,out); out.push(node.val); } }
+function treeHeight(node){ if(!node) return -1; return 1+Math.max(treeHeight(node.left), treeHeight(node.right)); }
+function countNodes(node){ if(!node) return 0; return 1+countNodes(node.left)+countNodes(node.right); }
+
+function assignPositions(node, depth, xRange){
+  if(!node) return;
+  node.y = 50 + depth*78;
+  node.x = (xRange[0]+xRange[1])/2;
+  assignPositions(node.left, depth+1, [xRange[0], node.x]);
+  assignPositions(node.right, depth+1, [node.x, xRange[1]]);
+}
+function renderTree(highlightVals=[]){
+  const svg = document.getElementById('tree-svg');
+  const container = document.getElementById('tree-view');
+  const width = Math.max(container.clientWidth, 600);
+  if(!treeRoot){
+    svg.innerHTML = '<text x="20" y="40" fill="var(--text-low)" font-family="JetBrains Mono" font-size="13">empty tree</text>';
+    svg.setAttribute('viewBox', '0 0 '+width+' 100');
+    return;
+  }
+  assignPositions(treeRoot, 0, [40, width-40]);
+  const maxDepth = treeHeight(treeRoot)+1;
+  const svgHeight = Math.max(380, 90 + maxDepth*78);
+  svg.setAttribute('viewBox', '0 0 '+width+' '+svgHeight);
+  let edges = '', nodes = '';
+  function walk(n){
+    if(!n) return;
+    if(n.left){ edges += `<line x1="${n.x}" y1="${n.y}" x2="${n.left.x}" y2="${n.left.y}" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>`; walk(n.left); }
+    if(n.right){ edges += `<line x1="${n.x}" y1="${n.y}" x2="${n.right.x}" y2="${n.right.y}" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>`; walk(n.right); }
+  }
+  walk(treeRoot);
+  function walkNodes(n){
+    if(!n) return;
+    const hl = highlightVals.includes(n.val);
+    nodes += `<g>
+      <circle cx="${n.x}" cy="${n.y}" r="22" fill="${hl?'rgba(34,224,214,0.25)':'rgba(77,124,255,0.18)'}" stroke="${hl?'#22e0d6':'#4d7cff'}" stroke-width="${hl?2.5:1.5}"/>
+      <text x="${n.x}" y="${n.y+5}" text-anchor="middle" font-family="JetBrains Mono" font-size="13" fill="#f1f1fb">${n.val}</text>
+    </g>`;
+    walkNodes(n.left); walkNodes(n.right);
+  }
+  walkNodes(treeRoot);
+  svg.innerHTML = edges + nodes;
+}
+renderTree();
+
+/* ============ GRAPH ============ */
+let graphVertices = {}; // label -> {x,y}
+let graphEdges = []; // [from,to]
+function graphOp(op){
+  switch(op){
+    case 'addVertex':{
+      const label = getInput('graph-vertex');
+      if(!label){ toast('Enter a vertex label','error'); return; }
+      if(graphVertices[label]){ toast('Vertex already exists','error'); return; }
+      const container = document.getElementById('graph-view');
+      graphVertices[label] = { x: 60+Math.random()*(container.clientWidth-140), y: 50+Math.random()*260 };
+      renderGraph();
+      setInfo('graph', 'Added vertex '+label+'.', 'Time O(1), Space O(1)', 'function addVertex(label):\n  graph[label] = []');
+      log('graph-log','Add vertex '+label); toast('Added vertex '+label,'success');
+      break;
+    }
+    case 'removeVertex':{
+      const label = getInput('graph-vertex');
+      if(!label || !graphVertices[label]){ toast('Vertex not found','error'); return; }
+      delete graphVertices[label];
+      graphEdges = graphEdges.filter(e=>e[0]!==label && e[1]!==label);
+      renderGraph();
+      setInfo('graph', 'Removed vertex '+label+' and all its edges.', 'Time O(V+E), Space O(1)', 'function removeVertex(label):\n  delete graph[label]\n  remove edges referencing label');
+      log('graph-log','Remove vertex '+label); toast('Removed vertex '+label,'success');
+      break;
+    }
+    case 'addEdge':{
+      const from = getInput('graph-from'), to = getInput('graph-to');
+      if(!from || !to || !graphVertices[from] || !graphVertices[to]){ toast('Both vertices must exist','error'); return; }
+      if(graphEdges.find(e=>(e[0]===from&&e[1]===to)||(e[0]===to&&e[1]===from))){ toast('Edge already exists','error'); return; }
+      graphEdges.push([from,to]);
+      renderGraph();
+      setInfo('graph', 'Added an edge between '+from+' and '+to+'.', 'Time O(1), Space O(1)', 'function addEdge(u, v):\n  graph[u].push(v)\n  graph[v].push(u)');
+      log('graph-log','Add edge '+from+'-'+to); toast('Edge added','success');
+      break;
+    }
+    case 'removeEdge':{
+      const from = getInput('graph-from'), to = getInput('graph-to');
+      const before = graphEdges.length;
+      graphEdges = graphEdges.filter(e=>!((e[0]===from&&e[1]===to)||(e[0]===to&&e[1]===from)));
+      if(graphEdges.length===before){ toast('Edge not found','error'); return; }
+      renderGraph();
+      setInfo('graph', 'Removed the edge between '+from+' and '+to+'.', 'Time O(E), Space O(1)', 'function removeEdge(u, v):\n  remove v from graph[u]\n  remove u from graph[v]');
+      log('graph-log','Remove edge '+from+'-'+to); toast('Edge removed','success');
+      break;
+    }
+    case 'bfs':{
+      const start = getInput('graph-start');
+      if(!start || !graphVertices[start]){ toast('Enter a valid start vertex','error'); return; }
+      const order = bfsTraverse(start);
+      renderGraph(order);
+      setInfo('graph', 'BFS from '+start+' visits in order: '+order.join(', ')+'. Explores level by level using a queue.', 'Time O(V+E), Space O(V)', 'function bfs(start):\n  queue=[start]; visited={start}\n  while queue:\n    n = queue.dequeue()\n    visit(n)\n    for neighbor in graph[n]:\n      if not visited: enqueue, mark visited');
+      log('graph-log','BFS from '+start+': '+order.join(',')); toast('BFS complete','info');
+      break;
+    }
+    case 'dfs':{
+      const start = getInput('graph-start');
+      if(!start || !graphVertices[start]){ toast('Enter a valid start vertex','error'); return; }
+      const order = dfsTraverse(start);
+      renderGraph(order);
+      setInfo('graph', 'DFS from '+start+' visits in order: '+order.join(', ')+'. Explores as deep as possible before backtracking.', 'Time O(V+E), Space O(V)', 'function dfs(start):\n  visited={}\n  function go(n):\n    visit(n); visited[n]=true\n    for neighbor in graph[n]:\n      if not visited: go(neighbor)\n  go(start)');
+      log('graph-log','DFS from '+start+': '+order.join(',')); toast('DFS complete','info');
+      break;
+    }
+    case 'reset':{
+      graphVertices = {}; graphEdges = [];
+      renderGraph();
+      setInfo('graph','Graph reset.', 'Time O(1)', 'graph = {}');
+      log('graph-log','Reset'); toast('Graph reset','info');
+      break;
+    }
+  }
+}
+function adjacency(){
+  const adj = {};
+  Object.keys(graphVertices).forEach(v=>adj[v]=[]);
+  graphEdges.forEach(([a,b])=>{ adj[a].push(b); adj[b].push(a); });
+  return adj;
+}
+function bfsTraverse(start){
+  const adj = adjacency(); const visited = new Set([start]); const q=[start]; const order=[];
+  while(q.length){ const n=q.shift(); order.push(n); adj[n].sort().forEach(nb=>{ if(!visited.has(nb)){ visited.add(nb); q.push(nb); } }); }
+  return order;
+}
+function dfsTraverse(start){
+  const adj = adjacency(); const visited = new Set(); const order=[];
+  function go(n){ if(visited.has(n)) return; visited.add(n); order.push(n); adj[n].sort().forEach(nb=>{ if(!visited.has(nb)) go(nb); }); }
+  go(start);
+  return order;
+}
+let dragTarget = null;
+function renderGraph(highlightOrder=[]){
+  const svg = document.getElementById('graph-svg');
+  const container = document.getElementById('graph-view');
+  const width = Math.max(container.clientWidth, 600);
+  const height = 380;
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  let edgesHtml = '';
+  graphEdges.forEach(([a,b])=>{
+    const va=graphVertices[a], vb=graphVertices[b];
+    if(va&&vb) edgesHtml += `<line x1="${va.x}" y1="${va.y}" x2="${vb.x}" y2="${vb.y}" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>`;
+  });
+  let nodesHtml = '';
+  Object.entries(graphVertices).forEach(([label,pos])=>{
+    const order = highlightOrder.indexOf(label);
+    const hl = order>=0;
+    nodesHtml += `<g class="graph-node" data-label="${label}" style="cursor:grab;">
+      <circle cx="${pos.x}" cy="${pos.y}" r="22" fill="${hl?'rgba(34,224,214,0.28)':'rgba(168,85,247,0.2)'}" stroke="${hl?'#22e0d6':'#a855f7'}" stroke-width="${hl?2.5:1.5}"/>
+      <text x="${pos.x}" y="${pos.y+5}" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="#f1f1fb" style="pointer-events:none;">${label}</text>
+      ${hl? `<text x="${pos.x}" y="${pos.y-28}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#22e0d6" style="pointer-events:none;">${order+1}</text>`:''}
+    </g>`;
+  });
+  svg.innerHTML = edgesHtml + nodesHtml;
+
+  svg.querySelectorAll('.graph-node').forEach(g=>{
+    g.addEventListener('pointerdown', e=>{
+      dragTarget = g.dataset.label;
+      g.setPointerCapture(e.pointerId);
+    });
+  });
+  svg.onpointermove = e=>{
+    if(!dragTarget) return;
+    const rect = svg.getBoundingClientRect();
+    const scaleX = width/rect.width, scaleY = height/rect.height;
+    const x = (e.clientX-rect.left)*scaleX, y = (e.clientY-rect.top)*scaleY;
+    graphVertices[dragTarget].x = Math.max(24,Math.min(width-24,x));
+    graphVertices[dragTarget].y = Math.max(24,Math.min(height-24,y));
+    renderGraph(highlightOrder);
+  };
+  svg.onpointerup = ()=>{ dragTarget = null; };
+  svg.onpointerleave = ()=>{ dragTarget = null; };
+}
+renderGraph();
+
+</script>
+</body>
+</html>
